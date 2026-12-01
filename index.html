@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 學生欠帶音樂書記錄系統 🌸</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Zen Maru Gothic (圓潤可愛字體) & Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #FFF5F7 0%, #FFE4EC 50%, #FFF0F5 100%);
+            /* 可愛微弱粉紅波點裝飾紋理 */
+            background-image: 
+                radial-gradient(#FBCFE8 1.5px, transparent 1.5px),
+                radial-gradient(#F9A8D4 1.5px, #FFF5F7 1.5px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+            -webkit-tap-highlight-color: transparent;
+            color: #831843;
+        }
+
+        /* 粉嫩立體光暈陰影 */
+        .pink-shadow {
+            box-shadow: 0 10px 25px -5px rgba(244, 114, 182, 0.16), 0 4px 10px -2px rgba(236, 72, 153, 0.08);
+        }
+        .pink-shadow-sm {
+            box-shadow: 0 4px 14px -2px rgba(244, 114, 182, 0.15);
+        }
+
+        /* 自訂粉紅捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFF1F2;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #F9A8D4;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F472B6;
+        }
+
+        /* 糖果彈性卡片動畫 */
+        .student-card {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+        }
+        .student-card:hover {
+            transform: translateY(-3px) scale(1.02);
+        }
+        .student-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 彈窗與提示動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 心跳微動畫 */
+        @keyframes pulseSoft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .animate-heart {
+            animation: pulseSoft 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部夢幻草莓粉導覽列（已移除副標題） -->
+    <header class="bg-gradient-to-r from-pink-500 via-rose-400 to-pink-400 text-white shadow-lg shadow-pink-200/70 sticky top-0 z-30 border-b-2 border-pink-300/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+                
+                <!-- 系統主標題與自動存檔指示燈 -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white/25 p-2.5 rounded-2xl backdrop-blur-sm border border-white/40 shadow-inner">
+                            <span class="text-2xl">🎵</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-black tracking-wide drop-shadow-sm">學生欠帶音樂書記錄系統</h1>
+                            <span class="hidden sm:inline-block text-lg">🌸</span>
+                        </div>
+                    </div>
+
+                    <!-- 自動存檔狀態指示燈 (iPad / 電腦本機儲存提示) -->
+                    <div id="autosave-indicator" class="flex items-center gap-1.5 bg-white/95 text-pink-800 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm border border-pink-200 lg:ml-4 transition-transform">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="animate-heart">💖</span>
+                        <span id="autosave-text">已自動儲存於本機</span>
+                    </div>
+                </div>
+
+                <!-- 粉紅糖果膠囊三大主分頁切換列 -->
+                <nav class="flex bg-pink-900/20 p-1.5 rounded-full backdrop-blur-md border border-white/30">
+                    <button onclick="switchTab('rollcall')" id="tab-rollcall" class="nav-btn flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-black transition-all bg-white text-pink-600 shadow-md">
+                        <span>🎀 課堂點名</span>
+                    </button>
+                    <button onclick="switchTab('students')" id="tab-students" class="nav-btn flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-bold transition-all text-white hover:bg-white/20">
+                        <span>🌸 名單管理</span>
+                    </button>
+                    <button onclick="switchTab('history')" id="tab-history" class="nav-btn flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-bold transition-all text-white hover:bg-white/20">
+                        <span>📊 記錄與統計</span>
+                        <span id="badge-total-records" class="bg-amber-300 text-pink-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow-sm">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 全域提示訊息 Toast 容器 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================== -->
+        <!-- 分頁 1：課堂點名 (一鍵甜美記錄)             -->
+        <!-- ========================================== -->
+        <section id="view-rollcall" class="space-y-6 animate-pop-in">
+            
+            <!-- 頂部控制卡片：日期、班別下拉選單、今日統計與搜尋 -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl pink-shadow border-2 border-pink-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b-2 border-pink-100">
+                    
+                    <!-- 日期選擇器 -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label for="attendance-date" class="text-base font-black text-pink-900 flex items-center gap-2">
+                            <span class="text-xl">📅</span>
+                            <span>上課日期：</span>
+                        </label>
+                        <input type="date" id="attendance-date" onchange="handleDateChange()" class="bg-pink-50/70 border-2 border-pink-300 text-pink-950 text-base font-bold rounded-2xl focus:ring-pink-400 focus:border-pink-500 px-4 py-2 cursor-pointer transition-colors">
+                        <button onclick="setToday()" class="px-4 py-2 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold rounded-2xl text-sm transition-all shadow-sm active:scale-95">
+                            ✨ 今天
+                        </button>
+                    </div>
+
+                    <!-- 當日欠帶人數即時統計膠囊標籤 & 全班重設按鈕 -->
+                    <div class="flex flex-wrap items-center justify-between sm:justify-start gap-4 bg-gradient-to-r from-rose-50 to-pink-100/80 border-2 border-pink-200 px-5 py-3 rounded-2xl">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-white text-rose-500 flex items-center justify-center text-2xl shadow-sm border border-pink-200">
+                                🍓
+                            </div>
+                            <div>
+                                <div class="text-xs text-pink-700 font-bold" id="missing-stat-label">本班今日欠帶音樂書</div>
+                                <div class="text-2xl font-black text-rose-600 leading-tight">
+                                    <span id="current-class-missing-count">0</span> <span class="text-sm font-bold text-pink-800">/ <span id="current-class-total-count">0</span> 人</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="confirmResetClassToday()" title="將目前顯示班別今日全部設為已帶書" class="ml-2 px-3.5 py-2 bg-white hover:bg-pink-50 text-pink-700 border border-pink-300 font-bold rounded-xl text-xs transition-all shadow-sm flex items-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-rotate-left text-pink-500"></i>
+                            <span>全班重設為已帶書</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 班別選擇（支援下拉選單 + 快速膠囊按鈕）與快速搜尋框 -->
+                <div class="pt-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="flex-grow space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <label for="rollcall-class-select" class="text-sm font-black text-pink-800 flex items-center gap-1.5">
+                                <span>🏫 選擇班別：</span>
+                            </label>
+                            <select id="rollcall-class-select" onchange="selectClass(this.value)" class="bg-pink-50/80 border-2 border-pink-300 text-pink-950 text-sm font-black rounded-2xl px-4 py-2 focus:border-pink-500 outline-none cursor-pointer">
+                                <!-- 動態產生班別選項（包含全部班別與個別班別） -->
+                            </select>
+                            <span class="text-xs font-medium text-pink-500 bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200">點一下學生卡片即可記錄或取消欠帶書 🎵</span>
+                        </div>
+                        <!-- 快速班別膠囊切換列 -->
+                        <div id="class-selector-bar" class="flex flex-wrap gap-2">
+                            <!-- 動態產生班別膠囊按鈕 -->
+                        </div>
+                    </div>
+
+                    <!-- 課堂快速搜尋學生 -->
+                    <div class="w-full lg:w-64 shrink-0">
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-2.5 text-pink-400">🔍</span>
+                            <input type="text" id="rollcall-search" oninput="renderRollcallView()" placeholder="搜尋本班姓名或學號..." class="w-full bg-pink-50/60 border-2 border-pink-200 focus:border-pink-400 focus:bg-white text-pink-950 placeholder-pink-300 rounded-2xl pl-10 pr-8 py-2 text-sm font-bold outline-none transition-all">
+                            <button id="clear-rollcall-search" onclick="document.getElementById('rollcall-search').value=''; renderRollcallView();" class="hidden absolute right-3 top-2.5 text-pink-400 hover:text-pink-600 text-sm">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 學生卡片網格區 (大按鈕設計，適合 iPad 直向/橫向觸控) -->
+            <div id="student-grid-container">
+                <div id="student-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                    <!-- 動態產生學生卡片 -->
+                </div>
+            </div>
+
+            <!-- 空狀態提示（當沒有任何學生名單時） -->
+            <div id="empty-rollcall-state" class="hidden bg-white/95 rounded-3xl border-2 border-dashed border-pink-300 p-12 text-center pink-shadow">
+                <div class="w-20 h-20 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                    🎀
+                </div>
+                <h3 class="text-xl font-black text-pink-900 mb-2">尚未匯入任何學生名單喔！</h3>
+                <p class="text-pink-700/80 mb-6 max-w-md mx-auto text-sm">請先前往「🌸 名單管理」貼上您的 Excel 學生名單，或一鍵載入香港小學示範名單開始使用！</p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="switchTab('students')" class="px-6 py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-bold rounded-2xl shadow-md transition-all flex items-center gap-2">
+                        <span>🌸 前往匯入名單</span>
+                    </button>
+                    <button onclick="loadDemoData(true)" class="px-6 py-3 bg-amber-400 hover:bg-amber-500 text-pink-950 font-black rounded-2xl shadow-md transition-all flex items-center gap-2">
+                        <span>✨ 一鍵載入示範名單</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 分頁 2：匯入與管理學生名單                  -->
+        <!-- ========================================== -->
+        <section id="view-students" class="hidden space-y-6 animate-pop-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 左側：批次貼上匯入區 & 單筆新增插班生 (佔 7 欄) -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- 批次貼上匯入卡片 -->
+                    <div class="bg-white/95 rounded-3xl pink-shadow border-2 border-pink-200 p-5 sm:p-6 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-xl font-black text-pink-900 flex items-center gap-2">
+                                <span>📋 批次匯入學生名單</span>
+                            </h2>
+                            <button onclick="loadDemoData(false)" class="px-4 py-2 bg-amber-300 hover:bg-amber-400 text-pink-950 font-black rounded-2xl text-sm transition-all shadow-sm flex items-center gap-1.5">
+                                <span>✨ 填入香港小學示範名單</span>
+                            </button>
+                        </div>
+
+                        <div class="bg-pink-50/90 border-2 border-pink-200 rounded-2xl p-4 text-sm text-pink-900 space-y-1.5">
+                            <p class="font-black text-pink-700">💡 超簡單匯入貼士（支援直接從 Excel 複製貼上）：</p>
+                            <ul class="list-disc list-inside space-y-1 text-pink-800/90 ml-1 text-xs sm:text-sm">
+                                <li>格式一（標準）：<code class="bg-white px-2 py-0.5 rounded-lg border border-pink-200 text-pink-600 font-mono font-bold">4A, 1, 陳梓軒</code> （班別 學號 姓名）</li>
+                                <li>格式二（省略學號）：<code class="bg-white px-2 py-0.5 rounded-lg border border-pink-200 text-pink-600 font-mono font-bold">4A, 陳梓軒</code> （系統會自動為該班順編學號 1, 2, 3...）</li>
+                                <li>支援 <strong>逗號 ( , )</strong> 或 <strong>Excel 欄位 (Tab)</strong> 分隔，首行若有「班別/姓名」標題會自動略過。</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <textarea id="import-textarea" rows="8" placeholder="請在此貼上學生名單，每行一位學生，例如：&#10;4A, 1, 陳梓軒&#10;4A, 2, 林思穎&#10;4A, 3, 黃浩然&#10;4B, 1, 張樂瑤&#10;4B, 2, 李朗希" class="w-full bg-pink-50/40 border-2 border-pink-300 rounded-2xl p-4 font-mono text-sm text-pink-950 placeholder-pink-300 focus:border-pink-500 focus:bg-white outline-none transition-all"></textarea>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-1">
+                            <button onclick="processImport('append')" class="flex-1 sm:flex-none px-5 py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-black rounded-2xl shadow-md shadow-pink-200 transition-all flex items-center justify-center gap-2">
+                                <span>➕ 合併新增至現有名單</span>
+                            </button>
+                            <button onclick="processImport('replace')" class="flex-1 sm:flex-none px-5 py-3 bg-pink-800 hover:bg-pink-900 text-white font-bold rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                <span>🔄 覆蓋現有名單</span>
+                            </button>
+                            <button onclick="document.getElementById('import-textarea').value = ''" class="px-4 py-3 bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold rounded-2xl transition-colors">
+                                清除輸入框
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 快速新增單一插班生表單 -->
+                    <div class="bg-white/95 rounded-3xl pink-shadow border-2 border-pink-200 p-5 sm:p-6">
+                        <h3 class="text-lg font-black text-pink-900 mb-3 flex items-center gap-2">
+                            <span>🧸 快速新增單一插班生</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="single-class" placeholder="班別 (如 4A)" class="bg-pink-50/60 border-2 border-pink-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-pink-950 placeholder-pink-300 focus:border-pink-400 outline-none">
+                            <input type="number" id="single-no" min="1" placeholder="學號 (如 25)" class="bg-pink-50/60 border-2 border-pink-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-pink-950 placeholder-pink-300 focus:border-pink-400 outline-none">
+                            <input type="text" id="single-name" placeholder="學生姓名" class="bg-pink-50/60 border-2 border-pink-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-pink-950 placeholder-pink-300 focus:border-pink-400 outline-none">
+                            <button onclick="addSingleStudent()" class="bg-pink-500 hover:bg-pink-600 text-white font-black rounded-2xl px-4 py-2.5 text-sm shadow-sm transition-all">
+                                ✨ 新增學生
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：現有名單概覽、班別篩選與展開檢視/刪除個別學生 (佔 5 欄) -->
+                <div class="lg:col-span-5 bg-white/95 rounded-3xl pink-shadow border-2 border-pink-200 p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-lg font-black text-pink-900 flex items-center gap-2">
+                                <span>🎀 已匯入班別與學生</span>
+                            </h3>
+                            <span id="total-students-badge" class="bg-pink-100 text-pink-700 border border-pink-200 text-xs font-black px-3 py-1 rounded-full">共 0 位學生</span>
+                        </div>
+
+                        <!-- 按班別篩選名單管理 -->
+                        <div class="mb-3">
+                            <select id="manage-class-filter" onchange="renderStudentsManageView()" class="w-full bg-pink-50/70 border-2 border-pink-200 text-pink-950 rounded-2xl px-3.5 py-2 text-sm font-bold focus:border-pink-400 outline-none">
+                                <option value="ALL">顯示全部班別</option>
+                            </select>
+                        </div>
+
+                        <div id="class-summary-list" class="space-y-3 max-h-[450px] overflow-y-auto pr-1">
+                            <!-- 動態產生各班人數與展開名單卡片 -->
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t-2 border-pink-100">
+                        <button onclick="confirmClearAllStudents()" class="w-full py-3 px-4 bg-rose-50 hover:bg-rose-100 text-rose-600 border-2 border-rose-200 font-black rounded-2xl text-sm transition-colors flex items-center justify-center gap-2">
+                            <span>🗑️ 清空全部名單</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 分頁 3：記錄查詢、累積統計與匯出 CSV         -->
+        <!-- ========================================== -->
+        <section id="view-history" class="hidden space-y-6 animate-pop-in">
+            
+            <!-- 頂部匯出與篩選工具卡片 -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl pink-shadow border-2 border-pink-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-black text-pink-900 flex items-center gap-2">
+                            <span>📊 欠帶音樂書記錄與統計總覽</span>
+                        </h2>
+                        <p class="text-sm text-pink-700/80 mt-1">支援香港中文版 Microsoft Excel 無亂碼開啟，方便學期末計算平時分或跟進 ✨</p>
+                    </div>
+                    
+                    <!-- 粉紅漸層匯出 CSV 按鈕組 -->
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="exportDetailedCSV()" class="px-5 py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-black rounded-2xl shadow-md shadow-pink-200 transition-all flex items-center gap-2 text-sm sm:text-base active:scale-95">
+                            <span>📥 匯出全部明細 (CSV)</span>
+                        </button>
+                        <button onclick="exportSummaryCSV()" class="px-5 py-3 bg-gradient-to-r from-fuchsia-500 to-pink-500 hover:from-fuchsia-600 hover:to-pink-600 text-white font-black rounded-2xl shadow-md shadow-pink-200 transition-all flex items-center gap-2 text-sm sm:text-base active:scale-95">
+                            <span>📥 匯出累積統計表 (CSV)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 篩選條件 -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t-2 border-pink-100">
+                    <div>
+                        <label class="block text-xs font-bold text-pink-700 mb-1">🏫 按班別篩選</label>
+                        <select id="filter-class" onchange="renderHistoryView()" class="w-full bg-pink-50/70 border-2 border-pink-200 text-pink-950 rounded-2xl px-3.5 py-2.5 font-bold focus:border-pink-400 outline-none">
+                            <option value="ALL">全部班別</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pink-700 mb-1">📅 按特定日期篩選</label>
+                        <input type="date" id="filter-date" onchange="renderHistoryView()" class="w-full bg-pink-50/70 border-2 border-pink-200 text-pink-950 rounded-2xl px-3.5 py-2 font-bold focus:border-pink-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pink-700 mb-1">🔍 搜尋姓名或學號</label>
+                        <input type="text" id="filter-search" oninput="renderHistoryView()" placeholder="例如：陳梓軒..." class="w-full bg-pink-50/70 border-2 border-pink-200 text-pink-950 placeholder-pink-300 rounded-2xl px-4 py-2.5 font-bold focus:border-pink-400 outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="resetFilters()" class="w-full px-4 py-2.5 bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold rounded-2xl transition-colors text-sm">
+                            ✨ 重設所有篩選
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 雙欄排版：左側為「累積欠帶排行榜」，右側為「逐日欠帶明細記錄」 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 左側：累積欠帶排行榜 / 統計表 (佔 5 欄) -->
+                <div class="lg:col-span-5 bg-white/95 rounded-3xl pink-shadow border-2 border-pink-200 overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 bg-gradient-to-r from-pink-100/80 to-rose-100/80 border-b-2 border-pink-200 flex items-center justify-between">
+                        <h3 class="font-black text-pink-900 flex items-center gap-2">
+                            <span>🏆 累積欠帶排行榜／統計表</span>
+                        </h3>
+                        <span class="text-xs bg-rose-500 text-white font-bold px-3 py-1 rounded-full shadow-sm">🔔 ≥3次 草莓紅警示</span>
+                    </div>
+                    <div class="overflow-x-auto flex-grow max-h-[550px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-pink-50 text-pink-700 text-xs uppercase sticky top-0 border-b border-pink-200">
+                                <tr>
+                                    <th class="py-3 px-4 font-black">班別</th>
+                                    <th class="py-3 px-3 font-black">學號</th>
+                                    <th class="py-3 px-3 font-black">姓名</th>
+                                    <th class="py-3 px-4 font-black text-right">累積次數</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-table-body" class="divide-y divide-pink-100 text-sm">
+                                <!-- 動態產生統計資料 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 右側：逐日欠帶明細記錄表 (佔 7 欄) -->
+                <div class="lg:col-span-7 bg-white/95 rounded-3xl pink-shadow border-2 border-pink-200 overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 bg-gradient-to-r from-pink-100/80 to-rose-100/80 border-b-2 border-pink-200 flex items-center justify-between">
+                        <h3 class="font-black text-pink-900 flex items-center gap-2">
+                            <span>🗓️ 逐日欠帶明細記錄</span>
+                        </h3>
+                        <button onclick="confirmClearAllRecords()" class="text-xs bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-full font-bold transition-colors">
+                            🗑️ 清空全部記錄
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto flex-grow max-h-[550px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-pink-50 text-pink-700 text-xs uppercase sticky top-0 border-b border-pink-200">
+                                <tr>
+                                    <th class="py-3 px-4 font-black">日期</th>
+                                    <th class="py-3 px-3 font-black">班別</th>
+                                    <th class="py-3 px-3 font-black">學號</th>
+                                    <th class="py-3 px-3 font-black">姓名</th>
+                                    <th class="py-3 px-4 font-black text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="divide-y divide-pink-100 text-sm">
+                                <!-- 動態產生歷史明細 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 甜美頁尾 -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-pink-700/70 font-medium">
+        🎵 學生欠帶音樂書記錄系統 · 資料即時自動儲存於您的 iPad / 電腦瀏覽器中 🌸
+    </footer>
+
+    <!-- 自訂甜美確認對話框 Modal (取代原生 confirm()) -->
+    <div id="custom-modal" class="fixed inset-0 bg-pink-950/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-pink-200 animate-pop-in">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center text-2xl">
+                    🌸
+                </div>
+                <h3 id="modal-title" class="text-lg font-black text-pink-950">確認操作</h3>
+            </div>
+            <p id="modal-message" class="text-pink-800 text-sm leading-relaxed mb-6">您確定要執行此操作嗎？</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-5 py-2.5 bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold rounded-2xl text-sm transition-colors">
+                    先不要
+                </button>
+                <button id="modal-confirm-btn" class="px-5 py-2.5 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-black rounded-2xl text-sm shadow-md transition-all">
+                    確定執行 ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 核心邏輯 -->
+    <script>
+        // ==========================================
+        // 1. 狀態與 LocalStorage 儲存鍵值定義
+        // ==========================================
+        const STORAGE_KEYS = {
+            STUDENTS: 'hk_music_book_students_v1',
+            RECORDS: 'hk_music_book_records_v1',
+            SELECTED_CLASS: 'hk_music_book_selected_class_v1'
+        };
+
+        let students = []; // [{ id: '4A-1', className: '4A', classNo: 1, name: '陳梓軒' }]
+        let records = [];  // [{ id: '2026-12-01_4A-1', date: '2026-12-01', studentId: '4A-1', className: '4A', classNo: 1, name: '陳梓軒' }]
+        let currentSelectedClass = ''; // 'ALL' 或個別班別如 '4A'
+        let currentDate = '';
+        let expandedClassInManage = null; // 用於名單管理展開檢視個別學生
+
+        // ==========================================
+        // 2. 初始化應用程式
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            setToday(false);
+
+            if (students.length === 0) {
+                loadDemoData(true, true);
+            } else {
+                ensureValidSelectedClass();
+                renderAll();
+            }
+        });
+
+        function loadFromStorage() {
+            try {
+                const savedStudents = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+                const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+                const savedClass = localStorage.getItem(STORAGE_KEYS.SELECTED_CLASS);
+
+                if (savedStudents) students = JSON.parse(savedStudents);
+                if (savedRecords) records = JSON.parse(savedRecords);
+                if (savedClass) currentSelectedClass = savedClass;
+            } catch (e) {
+                console.error('讀取本機資料失敗:', e);
+                showToast('讀取本機儲存資料時發生錯誤', 'error');
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+                localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+                localStorage.setItem(STORAGE_KEYS.SELECTED_CLASS, currentSelectedClass);
+                updateRecordBadge();
+                flashAutosaveIndicator();
+            } catch (e) {
+                console.error('儲存資料失敗:', e);
+                showToast('儲存失敗，瀏覽器儲存空間可能已滿', 'error');
+            }
+        }
+
+        // 自動存檔指示燈微閃回饋
+        function flashAutosaveIndicator() {
+            const indicator = document.getElementById('autosave-indicator');
+            const textEl = document.getElementById('autosave-text');
+            if (!textEl || !indicator) return;
+            textEl.textContent = '儲存中... ✨';
+            indicator.classList.add('scale-105', 'bg-pink-50');
+            setTimeout(() => {
+                textEl.textContent = '已自動儲存於本機';
+                indicator.classList.remove('scale-105', 'bg-pink-50');
+            }, 600);
+        }
+
+        // 自然排序香港小學班別 (1A, 1B, 4A, 4B, 5A...)
+        function getUniqueClasses() {
+            const classSet = new Set(students.map(s => s.className));
+            return Array.from(classSet).sort((a, b) => a.localeCompare(b, 'zh-Hant-HK', { numeric: true }));
+        }
+
+        function ensureValidSelectedClass() {
+            const classes = getUniqueClasses();
+            if (classes.length === 0) {
+                currentSelectedClass = '';
+            } else if (currentSelectedClass !== 'ALL' && !classes.includes(currentSelectedClass)) {
+                currentSelectedClass = classes[0];
+            }
+        }
+
+        // ==========================================
+        // 3. 分頁切換與日期控制
+        // ==========================================
+        function switchTab(tabName) {
+            ['rollcall', 'students', 'history'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-white', 'text-pink-600', 'shadow-md', 'font-black');
+                btn.classList.add('text-white', 'hover:bg-white/20', 'font-bold');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-white', 'hover:bg-white/20', 'font-bold');
+            activeBtn.classList.add('bg-white', 'text-pink-600', 'shadow-md', 'font-black');
+
+            if (tabName === 'rollcall') renderRollcallView();
+            if (tabName === 'students') renderStudentsManageView();
+            if (tabName === 'history') {
+                populateClassFilter();
+                renderHistoryView();
+            }
+        }
+
+        function setToday(shouldRender = true) {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            currentDate = `${year}-${month}-${day}`;
+            document.getElementById('attendance-date').value = currentDate;
+            if (shouldRender) {
+                renderRollcallView();
+                showToast(`已切換至今天 (${currentDate}) 📅`, 'info');
+            }
+        }
+
+        function handleDateChange() {
+            const val = document.getElementById('attendance-date').value;
+            if (val) {
+                currentDate = val;
+                renderRollcallView();
+            }
+        }
+
+        function updateRecordBadge() {
+            document.getElementById('badge-total-records').textContent = records.length;
+        }
+
+        function renderAll() {
+            updateRecordBadge();
+            renderRollcallView();
+            populateClassFilter();
+            renderHistoryView();
+            renderStudentsManageView();
+        }
+
+        // ==========================================
+        // 4. 分頁 1：課堂點名與一鍵記錄邏輯
+        // ==========================================
+        function renderRollcallView() {
+            const classes = getUniqueClasses();
+            const emptyState = document.getElementById('empty-rollcall-state');
+            const gridContainer = document.getElementById('student-grid-container');
+            const classBar = document.getElementById('class-selector-bar');
+            const classSelect = document.getElementById('rollcall-class-select');
+
+            const searchInput = document.getElementById('rollcall-search');
+            const searchQuery = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const clearSearchBtn = document.getElementById('clear-rollcall-search');
+            if (clearSearchBtn) {
+                clearSearchBtn.classList.toggle('hidden', !searchQuery);
+            }
+
+            if (classes.length === 0) {
+                emptyState.classList.remove('hidden');
+                gridContainer.classList.add('hidden');
+                classBar.innerHTML = '<span class="text-sm text-pink-400">暫無班別資料</span>';
+                classSelect.innerHTML = '<option value="">暫無班別</option>';
+                document.getElementById('current-class-missing-count').textContent = '0';
+                document.getElementById('current-class-total-count').textContent = '0';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            gridContainer.classList.remove('hidden');
+            ensureValidSelectedClass();
+
+            // 更新班別下拉選單（支援「全部班別」與個別班別）
+            classSelect.innerHTML = `
+                <option value="ALL" ${currentSelectedClass === 'ALL' ? 'selected' : ''}>🌟 全部班別 (${classes.length} 班)</option>
+                ${classes.map(cls => `<option value="${cls}" ${currentSelectedClass === cls ? 'selected' : ''}>${cls} 班</option>`).join('')}
+            `;
+
+            // 渲染粉紅膠囊班別切換按鈕列
+            const allMissingToday = records.filter(r => r.date === currentDate).length;
+            const allBadgeHtml = allMissingToday > 0 
+                ? `<span class="ml-1.5 px-2 py-0.5 text-xs rounded-full ${currentSelectedClass === 'ALL' ? 'bg-amber-300 text-pink-950' : 'bg-rose-500 text-white'} font-black shadow-sm">${allMissingToday}</span>` 
+                : '';
+
+            const allBtnHtml = `
+                <button onclick="selectClass('ALL')" class="px-4 py-2 rounded-full font-black text-sm transition-all flex items-center active:scale-95 ${
+                    currentSelectedClass === 'ALL' 
+                    ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md shadow-pink-200 ring-2 ring-pink-300' 
+                    : 'bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200'
+                }">
+                    <span>🌟 全部班別</span>
+                    ${allBadgeHtml}
+                </button>
+            `;
+
+            classBar.innerHTML = allBtnHtml + classes.map(cls => {
+                const isSelected = cls === currentSelectedClass;
+                const missingInClass = records.filter(r => r.date === currentDate && r.className === cls).length;
+                const badgeHtml = missingInClass > 0 
+                    ? `<span class="ml-1.5 px-2 py-0.5 text-xs rounded-full ${isSelected ? 'bg-amber-300 text-pink-950' : 'bg-rose-500 text-white'} font-black shadow-sm">${missingInClass}</span>` 
+                    : '';
+
+                return `
+                    <button onclick="selectClass('${cls}')" class="px-4 py-2 rounded-full font-black text-sm transition-all flex items-center active:scale-95 ${
+                        isSelected 
+                        ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md shadow-pink-200 ring-2 ring-pink-300' 
+                        : 'bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200'
+                    }">
+                        <span>${cls} 班</span>
+                        ${badgeHtml}
+                    </button>
+                `;
+            }).join('');
+
+            // 取得目前顯示範圍的學生（全部班別或單一班別，按班別及學號排序）
+            const scopeStudents = (currentSelectedClass === 'ALL' 
+                ? [...students] 
+                : students.filter(s => s.className === currentSelectedClass)
+            ).sort((a, b) => {
+                const clsCmp = a.className.localeCompare(b.className, 'zh-Hant-HK', { numeric: true });
+                if (clsCmp !== 0) return clsCmp;
+                return a.classNo - b.classNo;
+            });
+
+            const filteredStudents = searchQuery 
+                ? scopeStudents.filter(s => 
+                    s.name.toLowerCase().includes(searchQuery) || 
+                    String(s.classNo).includes(searchQuery) ||
+                    s.className.toLowerCase().includes(searchQuery)
+                )
+                : scopeStudents;
+
+            // 取得當日範圍內已欠帶書的學生 ID 集合
+            const missingStudentIds = new Set(
+                records
+                    .filter(r => r.date === currentDate && (currentSelectedClass === 'ALL' || r.className === currentSelectedClass))
+                    .map(r => r.studentId)
+            );
+
+            document.getElementById('missing-stat-label').textContent = currentSelectedClass === 'ALL' 
+                ? '全校今日欠帶音樂書' 
+                : `${currentSelectedClass} 班今日欠帶音樂書`;
+            document.getElementById('current-class-missing-count').textContent = missingStudentIds.size;
+            document.getElementById('current-class-total-count').textContent = scopeStudents.length;
+
+            // 計算每位學生的歷史累積欠帶次數
+            const totalMissingMap = {};
+            records.forEach(r => {
+                totalMissingMap[r.studentId] = (totalMissingMap[r.studentId] || 0) + 1;
+            });
+
+            const grid = document.getElementById('student-grid');
+            if (filteredStudents.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-pink-500 font-bold bg-white/80 rounded-3xl border-2 border-pink-200">找不到符合「${escapeHtml(searchQuery)}」的學生喔 🌸</div>`;
+                return;
+            }
+
+            grid.innerHTML = filteredStudents.map(student => {
+                const isMissing = missingStudentIds.has(student.id);
+                const accCount = totalMissingMap[student.id] || 0;
+                const showClassTag = currentSelectedClass === 'ALL';
+
+                // 右上角累積欠帶次數小膠囊標籤
+                let accBadgeHtml = '';
+                if (accCount === 0) {
+                    accBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-pink-50 text-pink-500 border border-pink-200 text-xs font-bold">0 次 ♪</span>`;
+                } else if (accCount <= 2) {
+                    accBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200 text-xs font-extrabold">🍑 ${accCount} 次</span>`;
+                } else {
+                    accBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black shadow-sm">🔔 ${accCount} 次!</span>`;
+                }
+
+                const numberLabel = showClassTag ? `${student.className}-${student.classNo}` : `${student.classNo}`;
+
+                if (isMissing) {
+                    // 狀態：💔 欠帶書（草莓紅粉漸層 + 桃紅粗邊框）
+                    return `
+                        <button onclick="toggleStudentMissing('${student.id}')" class="student-card relative flex flex-col justify-between p-4 rounded-3xl bg-gradient-to-br from-rose-100 via-pink-100 to-rose-200 border-2 border-rose-500 shadow-md shadow-rose-200/80 text-left group">
+                            <div class="flex items-center justify-between w-full mb-2 gap-1">
+                                <span class="inline-flex items-center justify-center px-2.5 h-8 rounded-2xl bg-rose-500 text-white font-black text-xs sm:text-sm shadow-sm">
+                                    ${numberLabel}
+                                </span>
+                                ${accBadgeHtml}
+                            </div>
+                            <div class="my-1">
+                                <div class="text-lg sm:text-xl font-black text-rose-950 tracking-tight truncate">${escapeHtml(student.name)}</div>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-rose-300/70 flex items-center justify-between w-full text-xs">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black">
+                                    💔 欠帶書
+                                </span>
+                                <span class="text-rose-700 font-bold group-hover:underline">點按取消</span>
+                            </div>
+                        </button>
+                    `;
+                } else {
+                    // 狀態：😊 已帶書（清甜奶油白底 + 柔和粉紅邊框 + 深莓果色文字）
+                    return `
+                        <button onclick="toggleStudentMissing('${student.id}')" class="student-card relative flex flex-col justify-between p-4 rounded-3xl bg-white/95 hover:bg-pink-50/90 border-2 border-pink-200 hover:border-pink-400 pink-shadow-sm text-left group">
+                            <div class="flex items-center justify-between w-full mb-2 gap-1">
+                                <span class="inline-flex items-center justify-center px-2.5 h-8 rounded-2xl bg-pink-100 group-hover:bg-pink-500 text-pink-700 group-hover:text-white font-black text-xs sm:text-sm transition-colors">
+                                    ${numberLabel}
+                                </span>
+                                ${accBadgeHtml}
+                            </div>
+                            <div class="my-1">
+                                <div class="text-lg sm:text-xl font-black text-pink-950 tracking-tight truncate">${escapeHtml(student.name)}</div>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-pink-100 flex items-center justify-between w-full text-xs text-pink-500 group-hover:text-pink-700 font-bold">
+                                <span>😊 已帶書</span>
+                                <span class="opacity-70 group-hover:opacity-100">點按登記 🎀</span>
+                            </div>
+                        </button>
+                    `;
+                }
+            }).join('');
+        }
+
+        function selectClass(cls) {
+            currentSelectedClass = cls;
+            saveToStorage();
+            renderRollcallView();
+        }
+
+        function toggleStudentMissing(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const recordId = `${currentDate}_${studentId}`;
+            const existingIndex = records.findIndex(r => r.id === recordId);
+
+            if (existingIndex > -1) {
+                records.splice(existingIndex, 1);
+                showToast(`已取消欠帶記錄：${student.className} (${student.classNo}) ${student.name} 😊`, 'info');
+            } else {
+                records.push({
+                    id: recordId,
+                    date: currentDate,
+                    studentId: student.id,
+                    className: student.className,
+                    classNo: student.classNo,
+                    name: student.name
+                });
+                showToast(`💔 已記錄欠帶書：${student.className} (${student.classNo}) ${student.name}`, 'warning');
+            }
+
+            saveToStorage();
+            renderRollcallView();
+        }
+
+        // 一鍵全班重設為已帶書
+        function confirmResetClassToday() {
+            const isAll = currentSelectedClass === 'ALL';
+            const missingToday = records.filter(r => r.date === currentDate && (isAll || r.className === currentSelectedClass));
+            const label = isAll ? '全部班別' : `${currentSelectedClass} 班`;
+
+            if (missingToday.length === 0) {
+                showToast(`${label}今日目前全部已帶書喔！🌸`, 'info');
+                return;
+            }
+            openModal(
+                `重設${label}今日記錄`,
+                `確定要將${label}在 ${currentDate} 的 ${missingToday.length} 筆欠帶書記錄全部取消（設為已帶書）嗎？`,
+                () => {
+                    records = records.filter(r => !(r.date === currentDate && (isAll || r.className === currentSelectedClass)));
+                    saveToStorage();
+                    renderAll();
+                    showToast(`已將${label}今日重設為全部已帶書 ✨`, 'success');
+                }
+            );
+        }
+
+        // ==========================================
+        // 5. 分頁 2：名單匯入與管理
+        // ==========================================
+        function processImport(mode) {
+            const rawText = document.getElementById('import-textarea').value.trim();
+            if (!rawText) {
+                showToast('請先在輸入框貼上學生名單喔！🌸', 'warning');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/);
+            const parsedStudents = [];
+            const autoNumberCounters = {};
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                const parts = line.split(/[\t,，]+/).map(p => p.trim()).filter(Boolean);
+                if (parts.length < 2) continue;
+
+                if (i === 0 && (parts[0].includes('班') || parts[1].includes('名') || parts[1].includes('號'))) {
+                    continue;
+                }
+
+                let className = '';
+                let classNo = 0;
+                let name = '';
+
+                if (parts.length >= 3) {
+                    className = parts[0].toUpperCase();
+                    const parsedNo = parseInt(parts[1], 10);
+                    if (!isNaN(parsedNo)) {
+                        classNo = parsedNo;
+                        name = parts.slice(2).join(' ');
+                    } else {
+                        autoNumberCounters[className] = (autoNumberCounters[className] || 0) + 1;
+                        classNo = autoNumberCounters[className];
+                        name = parts.slice(1).join(' ');
+                    }
+                } else if (parts.length === 2) {
+                    className = parts[0].toUpperCase();
+                    autoNumberCounters[className] = (autoNumberCounters[className] || 0) + 1;
+                    classNo = autoNumberCounters[className];
+                    name = parts[1];
+                }
+
+                if (className && name) {
+                    parsedStudents.push({
+                        id: `${className}-${classNo}`,
+                        className,
+                        classNo,
+                        name
+                    });
+                }
+            }
+
+            if (parsedStudents.length === 0) {
+                showToast('無法辨識有效名單，請檢查格式（例如：4A, 1, 陳梓軒）', 'error');
+                return;
+            }
+
+            if (mode === 'replace') {
+                students = parsedStudents;
+                showToast(`✨ 已覆蓋並匯入 ${parsedStudents.length} 位學生！`, 'success');
+            } else {
+                const studentMap = new Map(students.map(s => [s.id, s]));
+                parsedStudents.forEach(s => studentMap.set(s.id, s));
+                students = Array.from(studentMap.values());
+                showToast(`🎀 已成功合併新增 ${parsedStudents.length} 位學生！`, 'success');
+            }
+
+            ensureValidSelectedClass();
+            saveToStorage();
+            renderAll();
+            document.getElementById('import-textarea').value = '';
+        }
+
+        // 快速新增單一插班生
+        function addSingleStudent() {
+            const classInput = document.getElementById('single-class');
+            const noInput = document.getElementById('single-no');
+            const nameInput = document.getElementById('single-name');
+
+            const className = classInput.value.trim().toUpperCase();
+            const classNo = parseInt(noInput.value, 10);
+            const name = nameInput.value.trim();
+
+            if (!className || isNaN(classNo) || classNo < 1 || !name) {
+                showToast('請完整填寫班別、學號及學生姓名喔！🌸', 'warning');
+                return;
+            }
+
+            const id = `${className}-${classNo}`;
+            const existingIdx = students.findIndex(s => s.id === id);
+            if (existingIdx > -1) {
+                students[existingIdx] = { id, className, classNo, name };
+                showToast(`已更新 ${className} (${classNo}) ${name} 的資料 ✨`, 'success');
+            } else {
+                students.push({ id, className, classNo, name });
+                showToast(`已新增插班生 ${className} (${classNo}) ${name} 🎀`, 'success');
+            }
+
+            classInput.value = '';
+            noInput.value = '';
+            nameInput.value = '';
+
+            ensureValidSelectedClass();
+            saveToStorage();
+            renderAll();
+        }
+
+        function toggleExpandClass(cls) {
+            expandedClassInManage = (expandedClassInManage === cls) ? null : cls;
+            renderStudentsManageView();
+        }
+
+        function deleteSingleStudent(studentId) {
+            const st = students.find(s => s.id === studentId);
+            if (!st) return;
+            students = students.filter(s => s.id !== studentId);
+            ensureValidSelectedClass();
+            saveToStorage();
+            renderAll();
+            showToast(`已移除學生：${st.className} (${st.classNo}) ${st.name}`, 'info');
+        }
+
+        function renderStudentsManageView() {
+            const classes = getUniqueClasses();
+            const listContainer = document.getElementById('class-summary-list');
+            const manageFilterSelect = document.getElementById('manage-class-filter');
+            const currentManageFilter = manageFilterSelect ? manageFilterSelect.value : 'ALL';
+
+            document.getElementById('total-students-badge').textContent = `共 ${students.length} 位學生`;
+
+            if (manageFilterSelect) {
+                manageFilterSelect.innerHTML = `<option value="ALL">顯示全部班別 (${classes.length} 班)</option>` +
+                    classes.map(c => `<option value="${c}" ${currentManageFilter === c ? 'selected' : ''}>只看 ${c} 班</option>`).join('');
+            }
+
+            const displayClasses = (currentManageFilter && currentManageFilter !== 'ALL' && classes.includes(currentManageFilter))
+                ? [currentManageFilter]
+                : classes;
+
+            if (displayClasses.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-10 text-pink-400 border-2 border-dashed border-pink-200 rounded-2xl bg-pink-50/40">
+                        <div class="text-3xl mb-2">📂</div>
+                        <p class="text-sm font-bold">目前沒有任何班級名單</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = displayClasses.map(cls => {
+                const clsStudents = students.filter(s => s.className === cls).sort((a, b) => a.classNo - b.classNo);
+                const isExpanded = expandedClassInManage === cls || displayClasses.length === 1;
+                const previewNames = clsStudents.slice(0, 4).map(s => `${s.classNo}.${s.name}`).join('、');
+
+                const studentChipsHtml = isExpanded ? `
+                    <div class="mt-3 pt-3 border-t border-pink-200 flex flex-wrap gap-2">
+                        ${clsStudents.map(s => `
+                            <span class="inline-flex items-center gap-1.5 bg-white border border-pink-200 px-2.5 py-1 rounded-xl text-xs font-bold text-pink-900 shadow-sm">
+                                <span>${s.classNo}. ${escapeHtml(s.name)}</span>
+                                <button onclick="deleteSingleStudent('${s.id}')" title="刪除此學生" class="text-pink-300 hover:text-rose-600 ml-0.5">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </span>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="p-4 rounded-2xl bg-pink-50/70 border-2 border-pink-200 transition-all">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0 cursor-pointer flex-grow" onclick="toggleExpandClass('${cls}')">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-black text-pink-700 text-base">${escapeHtml(cls)} 班</span>
+                                    <span class="text-xs bg-white border border-pink-200 text-pink-600 font-black px-2.5 py-0.5 rounded-full">${clsStudents.length} 人</span>
+                                    <span class="text-xs text-pink-400 font-bold">${isExpanded ? '▲ 收起' : '▼ 檢視個別學生'}</span>
+                                </div>
+                                ${!isExpanded ? `<p class="text-xs text-pink-700/70 truncate mt-1">${escapeHtml(previewNames)}${clsStudents.length > 4 ? ' ...' : ''}</p>` : ''}
+                            </div>
+                            <button onclick="deleteSingleClass('${cls}')" title="刪除此班名單" class="shrink-0 px-3 py-2 bg-white hover:bg-rose-50 text-pink-400 hover:text-rose-600 border border-pink-200 hover:border-rose-300 rounded-xl text-xs font-bold transition-colors">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        ${studentChipsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteSingleClass(cls) {
+            openModal(
+                `刪除 ${cls} 班名單`,
+                `確定要刪除 ${cls} 班的所有學生名單嗎？（已儲存的歷史欠帶記錄仍會保留）`,
+                () => {
+                    students = students.filter(s => s.className !== cls);
+                    ensureValidSelectedClass();
+                    saveToStorage();
+                    renderAll();
+                    showToast(`已刪除 ${cls} 班名單`, 'info');
+                }
+            );
+        }
+
+        function confirmClearAllStudents() {
+            if (students.length === 0) {
+                showToast('目前名單已經是空的喔 🌸', 'info');
+                return;
+            }
+            openModal(
+                '清空全部學生名單',
+                '確定要清空全部班級的學生名單嗎？清空後需重新匯入名單才能進行課堂點名。',
+                () => {
+                    students = [];
+                    currentSelectedClass = '';
+                    saveToStorage();
+                    renderAll();
+                    showToast('已清空所有學生名單', 'info');
+                }
+            );
+        }
+
+        // 內建香港小學常見男女生姓名示範名單 (4A, 4B, 5A)
+        function loadDemoData(directImport = false, silent = false) {
+            const demoText = [
+                '4A, 1, 陳梓軒', '4A, 2, 林思穎', '4A, 3, 黃浩然', '4A, 4, 張樂瑤',
+                '4A, 5, 李朗希', '4A, 6, 吳芷晴', '4A, 7, 鄭子謙', '4A, 8, 何卓琳',
+                '4A, 9, 梁凱晴', '4A, 10, 周柏霖', '4A, 11, 謝心怡', '4A, 12, 鄧宇軒',
+                '4B, 1, 劉悅晴', '4B, 2, 郭梓朗', '4B, 3, 黎芷欣', '4B, 4, 楊子樂',
+                '4B, 5, 容嘉欣', '4B, 6, 陳柏翹', '4B, 7, 蔡思穎', '4B, 8, 羅俊熙',
+                '4B, 9, 許諾言', '4B, 10, 曾紀晴',
+                '5A, 1, 葉卓軒', '5A, 2, 潘詠琳', '5A, 3, 蘇俊傑', '5A, 4, 盧凱晴',
+                '5A, 5, 蕭梓朗', '5A, 6, 溫嘉穎', '5A, 7, 馮子軒', '5A, 8, 譚芷晴'
+            ].join('\n');
+
+            if (directImport) {
+                document.getElementById('import-textarea').value = demoText;
+                processImport('replace');
+                if (!silent) switchTab('rollcall');
+            } else {
+                document.getElementById('import-textarea').value = demoText;
+                showToast('已填入示範名單，請點擊「合併新增」或「覆蓋」按鈕匯入 ✨', 'info');
+            }
+        }
+
+        // ==========================================
+        // 6. 分頁 3：記錄查詢、累積統計與 CSV 匯出
+        // ==========================================
+        function populateClassFilter() {
+            const select = document.getElementById('filter-class');
+            const currentVal = select.value;
+            const classes = getUniqueClasses();
+            
+            const recordClasses = new Set([...classes, ...records.map(r => r.className)]);
+            const sortedClasses = Array.from(recordClasses).sort((a, b) => a.localeCompare(b, 'zh-Hant-HK', { numeric: true }));
+
+            select.innerHTML = `<option value="ALL">全部班別 (${sortedClasses.length} 班)</option>` +
+                sortedClasses.map(c => `<option value="${c}">${c} 班</option>`).join('');
+
+            if (sortedClasses.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-class').value = 'ALL';
+            document.getElementById('filter-date').value = '';
+            document.getElementById('filter-search').value = '';
+            renderHistoryView();
+        }
+
+        function renderHistoryView() {
+            const filterClass = document.getElementById('filter-class').value;
+            const filterDate = document.getElementById('filter-date').value;
+            const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+
+            const filteredRecords = records.filter(r => {
+                const matchClass = filterClass === 'ALL' || r.className === filterClass;
+                const matchDate = !filterDate || r.date === filterDate;
+                const matchSearch = !searchQuery || 
+                    r.name.toLowerCase().includes(searchQuery) || 
+                    String(r.classNo).includes(searchQuery) ||
+                    r.className.toLowerCase().includes(searchQuery);
+                return matchClass && matchDate && matchSearch;
+            });
+
+            // 1. 累積欠帶排行榜 / 統計表（依欠帶次數由多到少排序）
+            const summaryMap = new Map();
+            filteredRecords.forEach(r => {
+                if (!summaryMap.has(r.studentId)) {
+                    summaryMap.set(r.studentId, {
+                        studentId: r.studentId,
+                        className: r.className,
+                        classNo: r.classNo,
+                        name: r.name,
+                        count: 0,
+                        dates: []
+                    });
+                }
+                const entry = summaryMap.get(r.studentId);
+                entry.count += 1;
+                entry.dates.push(r.date);
+            });
+
+            const summaryList = Array.from(summaryMap.values()).sort((a, b) => {
+                if (b.count !== a.count) return b.count - a.count;
+                const clsCmp = a.className.localeCompare(b.className, 'zh-Hant-HK', { numeric: true });
+                if (clsCmp !== 0) return clsCmp;
+                return a.classNo - b.classNo;
+            });
+
+            const summaryTbody = document.getElementById('summary-table-body');
+            if (summaryList.length === 0) {
+                summaryTbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-pink-400 font-bold">暫無符合條件的累積統計資料 🌸</td></tr>`;
+            } else {
+                summaryTbody.innerHTML = summaryList.map(item => {
+                    const isHighRisk = item.count >= 3;
+                    return `
+                        <tr class="${isHighRisk ? 'bg-rose-50/90 hover:bg-rose-100/80' : 'hover:bg-pink-50/60'} transition-colors">
+                            <td class="py-3 px-4 font-black text-pink-800">${escapeHtml(item.className)}</td>
+                            <td class="py-3 px-3 text-pink-700 font-bold">${item.classNo}</td>
+                            <td class="py-3 px-3 font-black ${isHighRisk ? 'text-rose-900' : 'text-pink-950'}">${escapeHtml(item.name)}</td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black ${
+                                    isHighRisk 
+                                    ? 'bg-rose-600 text-white shadow-sm' 
+                                    : item.count === 2 
+                                        ? 'bg-orange-100 text-orange-700 border border-orange-200' 
+                                        : 'bg-pink-100 text-pink-700'
+                                }">
+                                    ${isHighRisk ? '🔔 ' : ''}${item.count} 次
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 2. 逐日欠帶明細記錄表
+            const sortedDetails = [...filteredRecords].sort((a, b) => {
+                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                const clsCmp = a.className.localeCompare(b.className, 'zh-Hant-HK', { numeric: true });
+                if (clsCmp !== 0) return clsCmp;
+                return a.classNo - b.classNo;
+            });
+
+            const historyTbody = document.getElementById('history-table-body');
+            if (sortedDetails.length === 0) {
+                historyTbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-pink-400 font-bold">暫無欠帶音樂書記錄 ✨</td></tr>`;
+            } else {
+                historyTbody.innerHTML = sortedDetails.map(rec => `
+                    <tr class="hover:bg-pink-50/60 transition-colors">
+                        <td class="py-3 px-4 font-mono font-bold text-pink-700 whitespace-nowrap">${rec.date}</td>
+                        <td class="py-3 px-3 font-black text-rose-600">${escapeHtml(rec.className)}</td>
+                        <td class="py-3 px-3 text-pink-700 font-bold">${rec.classNo}</td>
+                        <td class="py-3 px-3 font-black text-pink-950">${escapeHtml(rec.name)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteSingleRecord('${rec.id}')" title="刪除此筆誤記" class="text-pink-300 hover:text-rose-600 p-1.5 rounded-xl hover:bg-rose-50 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function deleteSingleRecord(recordId) {
+            const idx = records.findIndex(r => r.id === recordId);
+            if (idx > -1) {
+                const removed = records[idx];
+                records.splice(idx, 1);
+                saveToStorage();
+                renderHistoryView();
+                renderRollcallView();
+                showToast(`已刪除 ${removed.date} ${removed.className} ${removed.name} 的記錄`, 'info');
+            }
+        }
+
+        function confirmClearAllRecords() {
+            if (records.length === 0) {
+                showToast('目前沒有任何欠帶記錄可清空 🌸', 'info');
+                return;
+            }
+            openModal(
+                '清空所有欠帶記錄',
+                `確定要刪除全部 ${records.length} 筆欠帶音樂書記錄嗎？此動作無法復原（學生名單會保留）。`,
+                () => {
+                    records = [];
+                    saveToStorage();
+                    renderAll();
+                    showToast('已清空所有欠帶書記錄 ✨', 'success');
+                }
+            );
+        }
+
+        // ==========================================
+        // 7. CSV 匯出功能 (內建 UTF-8 BOM 防 Excel 亂碼)
+        // ==========================================
+        function downloadCSVFile(csvContent, filename) {
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportDetailedCSV() {
+            if (records.length === 0) {
+                showToast('目前沒有任何欠帶記錄可供匯出 🌸', 'warning');
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => {
+                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                const clsCmp = a.className.localeCompare(b.className, 'zh-Hant-HK', { numeric: true });
+                if (clsCmp !== 0) return clsCmp;
+                return a.classNo - b.classNo;
+            });
+
+            const headers = ['日期', '班別', '學號', '學生姓名', '備註'];
+            const rows = sorted.map(r => [
+                r.date,
+                `"${r.className.replace(/"/g, '""')}"`,
+                r.classNo,
+                `"${r.name.replace(/"/g, '""')}"`,
+                '"欠帶音樂書"'
+            ]);
+
+            const csvString = [headers.join(','), ...rows.map(e => e.join(','))].join('\r\n');
+            const filename = `音樂科欠帶書明細記錄_${currentDate}.csv`;
+            downloadCSVFile(csvString, filename);
+            showToast(`📥 已成功匯出：${filename}`, 'success');
+        }
+
+        function exportSummaryCSV() {
+            if (records.length === 0) {
+                showToast('目前沒有任何欠帶記錄可供匯出 🌸', 'warning');
+                return;
+            }
+
+            const summaryMap = new Map();
+            records.forEach(r => {
+                if (!summaryMap.has(r.studentId)) {
+                    summaryMap.set(r.studentId, {
+                        className: r.className,
+                        classNo: r.classNo,
+                        name: r.name,
+                        count: 0,
+                        dates: []
+                    });
+                }
+                const item = summaryMap.get(r.studentId);
+                item.count += 1;
+                item.dates.push(r.date);
+            });
+
+            const sortedSummary = Array.from(summaryMap.values()).sort((a, b) => {
+                if (b.count !== a.count) return b.count - a.count;
+                const clsCmp = a.className.localeCompare(b.className, 'zh-Hant-HK', { numeric: true });
+                if (clsCmp !== 0) return clsCmp;
+                return a.classNo - b.classNo;
+            });
+
+            const headers = ['班別', '學號', '學生姓名', '累積欠帶次數', '欠帶日期列表'];
+            const rows = sortedSummary.map(s => [
+                `"${s.className.replace(/"/g, '""')}"`,
+                s.classNo,
+                `"${s.name.replace(/"/g, '""')}"`,
+                s.count,
+                `"${s.dates.sort().join('、')}"`
+            ]);
+
+            const csvString = [headers.join(','), ...rows.map(e => e.join(','))].join('\r\n');
+            const filename = `音樂科欠帶書累積統計表_${currentDate}.csv`;
+            downloadCSVFile(csvString, filename);
+            showToast(`📥 已成功匯出：${filename}`, 'success');
+        }
+
+        // ==========================================
+        // 8. 通用工具函式 (甜美 Toast 通知 & 確認彈窗)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-pink-300',
+                warning: 'bg-gradient-to-r from-rose-600 to-pink-600 text-white border-rose-300',
+                error: 'bg-red-600 text-white border-red-300',
+                info: 'bg-white text-pink-900 border-pink-300'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg shadow-pink-200/80 border-2 text-sm font-black animate-pop-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 2500);
+        }
+
+        let pendingModalAction = null;
+
+        function openModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            pendingModalAction = onConfirm;
+            
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingModalAction = null;
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (typeof pendingModalAction === 'function') {
+                pendingModalAction();
+            }
+            closeModal();
+        });
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
